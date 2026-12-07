@@ -2,10 +2,10 @@
 
 本 repo 保存两个手动调用的 Zed Skill，供不同开发人员/电脑安装同一套流程。
 
-| Skill | 入口 | 默认行为 |
-| --- | --- | --- |
-| [coffee-migration-ticket](../.agents/skills/coffee-migration-ticket/SKILL.md) | `/coffee-migration-ticket` | 分析当前代码，生成 Jira ticket 草稿；明确授权后才发布 |
-| [coffee-migration](../.agents/skills/coffee-migration/SKILL.md) | `/coffee-migration` | 读取 ticket、按范围迁移、验证、输出人工验收包；不自动提交/关单 |
+| Skill                                                                         | 入口                       | 默认行为                                                       |
+| ----------------------------------------------------------------------------- | -------------------------- | -------------------------------------------------------------- |
+| [coffee-migration-ticket](../.agents/skills/coffee-migration-ticket/SKILL.md) | `/coffee-migration-ticket` | 分析当前代码，生成 Jira ticket 草稿；明确授权后才发布          |
+| [coffee-migration](../.agents/skills/coffee-migration/SKILL.md)               | `/coffee-migration`        | 读取 ticket、按范围迁移、验证、输出人工验收包；不自动提交/关单 |
 
 两个 Skill 都设置了 `disable-model-invocation: true`，避免普通问答意外触发迁移。下列示例是向 Agent 输入的自然语言，不是 shell 命令参数。
 
@@ -49,10 +49,12 @@ node tools/install_skills.mjs --check
 ```text
 /coffee-migration-ticket
 分析我指定的组件目录，建议一组适合单独 review 的 Coffee 文件。
-先给 Jira 草稿，不创建 issue；列出必要配套修改、风险及人工验收候选。
+先给简洁英文 Jira 草稿，不创建 issue；使用 Target Files、Supporting changes、Scope，Scope 按页面和操作缩进分组。
 ```
 
 实际输入时提供真实目录、文件或既有 Bxx。创建到 Jira 时再明确提供站点/project 和发布授权；范围含糊时 Skill 应先澄清，而不是批量建单。必要的只拆分/测试先行任务会使用 prerequisite 模板单独起草，不自动交给转换 Skill。
+
+普通迁移 description 只保留 `Target Files`（File / Action 表格，明确 Convert / Delete）、`Supporting changes`（必要配套修改，无则省略）、`Scope`（页面下缩进列行为，同页不重复）。不再增加 Summary、Work type、重复的 Migration scope、两类 acceptance 或 Analysis snapshot。详细验证与手测计划仍由执行 Skill 生成，不因描述精简而减免。
 
 ### 执行 ticket
 
@@ -101,6 +103,6 @@ node --test tools/selftest/install_skills.test.mjs
 
 共同协议见 [skills-workflow.md](skills-workflow.md)。当前没有实现 risk-only verify、Jira 自动锁单、自动 PR 或关单。仍要求转换前形态快照、热点结论及完整 verify，风险用于追加检查。
 
-建议先审阅：ticket 范围是否足够明确、默认草稿是否符合团队习惯、配套修改的边界、验收用例格式，以及完整验证要求。然后选一个低风险真实 ticket 试跑，再决定是否改验证工具实现分层减免。
+建议先审阅：ticket 的文件/动作是否足够明确、页面分组是否简洁、配套修改的边界、执行验收包格式，以及完整验证要求。然后选一个低风险真实 ticket 试跑，再决定是否改验证工具实现分层减免。
 
 安装器自测不代表 Jira 连接、迁移流程或 Docker 护栏已经通过端到端验证。

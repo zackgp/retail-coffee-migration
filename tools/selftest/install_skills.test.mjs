@@ -149,6 +149,36 @@ test('real skill packages have valid manual-only frontmatter and bundled templat
   }
 })
 
+test('conversion ticket template uses the compact file/action and grouped scope format', () => {
+  const template = fs.readFileSync(
+    path.join(
+      source(TOOLS_ROOT, 'coffee-migration-ticket'),
+      'templates',
+      'ticket.md',
+    ),
+    'utf8',
+  )
+  const headings = [...template.matchAll(/^## (.+)$/gm)].map(
+    (match) => match[1],
+  )
+  assert.deepEqual(headings, ['Target Files', 'Supporting changes', 'Scope'])
+  assert.match(template, /^\|\s*File\s*\|\s*Action\s*\|$/m)
+  assert.match(template, /Convert to JavaScript/)
+  assert.match(template, /Delete/)
+  const scope = template.split('## Scope\n')[1]
+  assert.match(scope, /^- .+\n  - .+/m)
+  assert.doesNotMatch(template, /^\s*- \[[ x]\]/m)
+  const prerequisite = fs.readFileSync(
+    path.join(
+      source(TOOLS_ROOT, 'coffee-migration-ticket'),
+      'templates',
+      'prerequisite.md',
+    ),
+    'utf8',
+  )
+  assert.match(prerequisite, /^## Work type\n\nprerequisite$/m)
+})
+
 test('help works without source skills or configuration and writes nothing', (t) => {
   const f = fixture(t)
   fs.rmSync(path.join(f.repo, '.agents'), { recursive: true })

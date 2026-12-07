@@ -1,6 +1,6 @@
 ---
 name: coffee-migration-ticket
-description: 手动规划 Heartland Retail CoffeeScript 迁移 ticket。根据当前源码、依赖和测试确定小批次文件清单，生成含自动验收与人工测试候选的 Jira 草稿；仅在明确授权后创建 Jira issue。不执行代码迁移。
+description: 手动规划 Heartland Retail CoffeeScript 迁移 ticket。根据当前源码、依赖和测试确定小批次文件清单，按 Target Files、Supporting changes、Scope 生成简洁英文 Jira 草稿；仅在明确授权后创建 Jira issue。不执行代码迁移。
 disable-model-invocation: true
 ---
 
@@ -31,28 +31,28 @@ disable-model-invocation: true
 - 查 imports/requires、导出形态、`Sagamore.*` 注册与使用、模板、动态查找、路由、父类及现有 Jest/Karma 测试。不能只根据目录名判断独立性。
 - 可运行 `node tools/inventory.mjs --summary`；已有批次可用 `--batch Bxx` 辅助分析，但最终清单必须展开为确切路径。没有任意文件列表的 inventory 参数，不要发明。
 - 按功能内聚、依赖和 reviewer 可审阅程度分组。初始建议每单约 3–8 个小文件、300–800 行 Coffee；这只是拆分参考，不是硬指标。一个高风险文件也可独立成单。避免把大型 POS 文件与普通组件混成一单。
-- 按文件映射读取 `PLAN.md` §5 对应条目，提取非范围性的强制前置条件和验收要求（例如基类转换前的子类迁移、POS 全流程/e2e），写入 Dependencies 和验收标准。旧批次不决定范围，但这些门槛不能丢弃；inventory 报告不能替代阅读它们。
+- 按文件映射读取 `PLAN.md` §5 对应条目，提取非范围性的强制前置条件和验收要求（例如基类转换前的子类迁移、POS 全流程/e2e）。本单特有前置用 `Supporting changes` 中的简短备注表达，页面/业务回归影响写入 `Scope`；通用校验要求沿用执行协议，不重复粘贴到正文。旧批次不决定范围，但这些门槛不能丢弃；inventory 报告不能替代阅读它们。
 - 如果大型文件必须先拆分，把行为保持型拆分列为独立前置 ticket，不把重构藏在转换中。拆分、补测试等前置任务使用 `templates/prerequisite.md`，明确不执行语言转换；新增 Coffee 涉及 manifest/批次索引时列为需另行授权的工具维护，不隐含修改共享数据。
-- 严格区分：**迁移目标**（明确 `.coffee` 清单）、**预期配套修改**（调用方/测试/config/shim）、**回归影响面**（不一定改动）。不把配套调用方也整份转换。
+- 严格区分：**目标文件及动作**（明确 Convert / Delete）、**预期配套修改**（调用方/测试/config/shim）、**回归影响面**（不一定改动）。默认转换；只有确认无运行时/模板/动态引用及必要加载副作用、且用户明确批准删除时，才列为 Delete。可一并列出获准删除的孤立测试，不把配套调用方也整份转换。
 - 参考 `docs/skills-workflow.md` 评定 low/medium/high 风险，给出代码证据和前置依赖。不要机械要求所有 ticket 依次执行；共享入口/基类等冲突需明确协调。
 
 ## 4. 生成可执行的草稿
 
-转换任务使用 `templates/ticket.md`，声明 `Work type: conversion`，保留稳定标题 `Migration scope`、`Supporting changes`、`Automated acceptance`、`Manual acceptance`，供执行 Skill 识别。前置任务使用 `templates/prerequisite.md`，声明 `Work type: prerequisite`，不套用 Coffee 删除/JS 转换的验收，也不推荐转换 Skill 执行。
+普通迁移任务使用 `templates/ticket.md`，默认只有 `Target Files`、`Supporting changes`、`Scope` 三个部分，顺序固定。正文与标题全部使用英文；聊天说明可用用户语言。父 ticket 已表达迁移背景，不再重复解释 conversion。只拆分/补测试的前置任务仍使用 `templates/prerequisite.md`，显式声明 `Work type: prerequisite`，不套用普通迁移模板，也不推荐转换 Skill 执行。
 
-- `Migration scope` 逐行列出目标仓库根相对的 `.coffee` 路径，不写绝对路径、glob、“整个目录”或“等等”。同时声明 appDir 取自本地配置。
-- 附上分析时的目标 HEAD SHA 和文件 blob SHA（能取得时）；执行时重新核对，不把过期分析当现状。
-- 自动验收写实际可用工具与相关测试范围。当前是完整 verify 兼容模式，不承诺尚未实现的 risk-only 自动验收。
-- 基于原行为、调用链和 §7 生成有依据的人工测试候选。每项写前置条件、步骤、预期、来源、自动化缺口；未确认入口/业务规则标注“待业务确认”，不编造页面 URL、账号或设备。
-- 纯逻辑模块可说明人工验收不适用及理由；有真机/第三方/生产构建风险时不能写“不需要人工”。
-- 正文必须自包含：开发人员无需拥有聊天历史即可识别范围和完成标准；工具的使用方式可以链接本 repo 文档。
-- 草稿不是测试结果。所有未执行项保持未勾选；未解决的范围问题列为 blocker。
+- `Target Files` 是唯一的目标文件清单：使用 `File` / `Action` 两列表格，一文件一行，路径相对目标仓库根目录，appDir 从本地配置解析。不写绝对路径、glob、“整个目录”或“等等”，不在其他部分重复清单。每行明确写 `Convert to JavaScript` 或 `Delete`，仅补充必要的模块契约或删除原因；Delete 不生成 JS 替代文件。
+- `Supporting changes` 用简短列表描述必要的调用方、测试、shim/config 配套修改及理由，不授权整份转换其他文件。已有明确 Delete 动作的测试只列在 `Target Files`，不重复。必要的风险、前置依赖、协调或 blocker 可在本节加一两句备注；没有配套修改或必要备注时省略本节，不写 None/N/A 占位。
+- `Scope` 只概述影响到哪个页面/入口及哪些行为。按页面分组：顶层列页面名和已核实的路由，下面用缩进子列表列操作；同一页面只出现一次。无页面的逻辑模块写实际 API/调用链影响，不强造页面或机械添加应用启动项。
+- 基于原行为、调用链和 `PLAN.md` §7 提炼 `Scope`，保留有意义的失败/取消/部分成功等业务分支，但不展开角色/数据准备、编号步骤、逐项预期、HTTP 细节、checkbox 或执行结果。未核实入口/业务规则明确写 `needs confirmation`，不编造页面 URL、账号或设备。
+- 默认不加 `Summary`、`Goal`、`Work type`、`Migration scope`、`Automated acceptance`、`Manual acceptance`、`Analysis snapshot`、`Definition of done`、`How to execute` 等额外章节；不把行数、HEAD/blob SHA、旧批次索引或通用迁移说明塞进正文。
+- 精简的是 Jira 描述，不是分析或执行要求。风险依据、重复检查结果、SHA、未运行项等按需在聊天/本地记录交接；执行时重新核对源码。测试先行、转换前快照、热点结论、完整 verify、独立 review 和详细手测计划仍按共享执行协议完成，不因正文没有 acceptance 而减免。
+- 正文必须自包含，开发人员无需聊天历史即可识别文件动作、必要配套修改与行为影响面。详细人工用例在执行阶段生成到验收包，不在建票描述里堆砌；草稿不代表测试已执行。
 
 ## 5. 审核或创建 Jira
 
 - 默认展示建议分组、草稿、未决问题，不写 Jira，也不修改任何本地源码/共享数据。
 - 只有用户明确要求“创建到 Jira/提交”，且范围与必要字段已明确，才调用创建工具；不要因加载了本 Skill 就视为授权。用户已明确授权且信息齐全时，无需重复确认。
-- 发布前展示本次范围摘要。正文用 Markdown；若必须用 HTML，先按实际 Jira 工具要求读取格式指南。
+- 发布前展示本次范围摘要，检查正文符合三段式模板、文件清单不重复、Scope 已按页面缩进分组。正文用 Markdown；若必须用 HTML，先按实际 Jira 工具要求读取格式指南。
 - 创建失败时按错误提示修复；先检查响应是否已经返回 key，网络结果不确定时搜索核实再重试，避免重复创建。
 - 不自动改现有 ticket、assign、关联 epic、改 sprint/状态或创建依赖链接；这些需要对应授权。
 - 最后返回草稿或真实 Jira key/URL、任务类型、准确文件列表、风险、依赖与未确认项。只有 conversion 任务给出下一步调用示例：`/coffee-migration <实际 ticket key 或 URL>`；prerequisite 任务明确交接普通开发/单独授权的前置流程，不能宣称执行 Skill 会处理。

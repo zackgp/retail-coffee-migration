@@ -21,8 +21,8 @@ disable-model-invocation: true
 
 - 读取真实 Jira issue 的正文与验收标准；必要时读关联需求和相关评论。URL 已给站点时不再枚举站点；只有 key 且站点未知时先解析站点。
 - Jira 读取失败时可接受用户明确提供的完整正文作为离线输入，记录来源和未核实状态；不能根据一个 key 猜范围。
-- 先识别任务类型：本 Skill 的执行模式只接受 `Work type: conversion`。若 ticket 是 prerequisite（只拆分、补测试等），停止转换并交接独立前置流程，不删除 Coffee、不强套转换验收。旧 ticket 没有类型时从明确需求核实；无法判断则询问。
-- 按 `docs/skills-workflow.md` 识别 `Migration scope`，逐项核对文件存在性、路径边界、目标 `.js` 冲突、当前源码与 ticket 分析 SHA。旧 ticket 没有明确列表、仅有 glob、风险/范围显著变化或文件已被他人转换时，先报告差异并澄清。
+- 先识别任务类型：接受 `Target Files` 明确列出 Convert / Delete 动作的普通迁移 ticket，不要求额外的 `Work type: conversion` 或 Summary。兼容旧 ticket 显式声明的 conversion；若显式类型与文件动作矛盾，或是 prerequisite（只拆分、补测试等），停止转换并澄清/交接独立前置流程。没有明确动作或类型时从明确需求核实，不能仅凭父 ticket 猜测。
+- 按 `docs/skills-workflow.md` 优先读取 `Target Files` 的 File / Action 表格，区分 Convert、Delete 与 Supporting changes；仅兼容旧票时读取 `Migration scope`。新旧清单并存但不一致时先澄清。逐项核对文件存在性、路径边界、Convert 项的目标 `.js` 冲突和当前源码；ticket 提供分析 SHA 时再比对，不要求补回 Analysis snapshot。没有明确列表、仅有 glob、风险/范围显著变化或文件已被他人处理时，先报告差异并澄清。
 - 缺文件/全部已转换不是“本次成功”。可以检查已有结果，但不能虚构一次迁移。
 - 查调用方、全局、模板、动态注册、现有测试和旧批次归属，列出迁移目标、必要配套修改、回归影响面；按证据确认风险。读取 PLAN §5 对应条目的非范围性强制门槛并重新核实，例如 B28 基类转换前所有子类的迁移状态/Coffee importer 为 0，B27 的 POS 全流程与 pos e2e。不能以 ticket 漏写或完整 verify 通过为由跳过；前置未满足则停止转换。明显越界的配套修改需暂停并请求调整范围。
 - 在配置 WORK_DIR 下保存 ticket 范围快照（`tickets/<小写key>/scope.json`，字段见共享协议）；它是执行记录，不是 verify 支持的新输入格式。
@@ -39,12 +39,13 @@ disable-model-invocation: true
 
 ## 4. 翻译和必要配套修复
 
-- 由 LLM 从 Coffee 源码直接翻译，保持顶层结构、方法顺序与行为。禁止 decaffeinate/codemod/整体复制编译产物。
+- 仅对 Convert 项由 LLM 从 Coffee 源码直接翻译，保持顶层结构、方法顺序与行为。禁止 decaffeinate/codemod/整体复制编译产物。
+- 对明确批准的 Delete 项，重新核实运行时/模板/动态引用和加载副作用，确认删除理由仍成立后只删除列明文件，不生成 JS 替代；配套测试删除也必须在批准范围内。发现仍有业务依赖时暂停并澄清，不擅自改为转换或扩大删除范围。
 - 依 PLAN §6 与 EXAMPLES：ESM、对象型模块具名导出、Backbone `.extend`、原型数据时序、React mixin/autobinding、隐式 return、null/undefined、循环表达式、条件渲染、顶层 this、加载顺序逐项核对。
 - 歧义用 `tools/coffee_compile.mjs` 查看 CoffeeScript 1.12.7 输出，只作语义参考。
 - 默认保留全局注册；删除前必须证明源码、模板、动态查找和外部公开 API 不再依赖，并满足现有协议，不因 grep 无结果直接判死代码。
 - 修复真实调用方互操作与必要 shim/入口配置，避免顺手重构。配套文件不等于新增迁移目标；新增转换需先批准范围变化。
-- 完成后删除同名 Coffee，测试放模块旁。自查每个热点和最终 diff；不要覆盖用户文件或以 git reset/checkout 掩盖失败。
+- Convert 项完成后删除同名 Coffee，测试放模块旁。自查每个热点和最终 diff；不要覆盖用户文件或以 git reset/checkout 掩盖失败。
 - 若使用 subagent，遵守 PLAN §10.4 的不相交写入范围；共享文件、进度及完整 verify 仅由主会话处理。subagent 不能替代独立 reviewer。
 
 ## 5. 验证并形成验收包
@@ -58,7 +59,7 @@ disable-model-invocation: true
 5. 依风险和 ticket 追加 e2e、视觉/生产构建运行、集成或设备验收；完整 verify 并不包含所有这些项目。
 6. 记录命令、退出状态、源码 SHA/工作区状态及结果。更改代码、修复 review 问题后，相关旧证据失效，重跑相关测试和完整 verify。超时/缺权限是 blocked，不是通过；不得降低断言、更新基线或放宽白名单来“跑绿”。
 
-读取 `templates/acceptance.md`，把验收包写到本 ticket WORK_DIR 下 `acceptance.md`，在进度文件中保存可恢复的结果摘要和未完成 case。按照共享协议从原行为、调用链和热点推导具体手测用例，标注 confirmed/needs-confirmation；不能只生成通用 CRUD 清单。
+读取 `templates/acceptance.md`，把验收包写到本 ticket WORK_DIR 下 `acceptance.md`，在进度文件中保存可恢复的结果摘要和未完成 case。以 ticket 的 `Scope` 页面/行为分组为线索，按照共享协议从原行为、调用链和热点推导具体手测用例，标注 confirmed/needs-confirmation；不能只生成通用 CRUD 清单。精简 ticket 不要求 acceptance 章节，但不减免本流程的自动校验、独立 review 或必需人工验收。
 
 最终分别报告：迁移完成度、自动校验、独立 review、人工验收。默认 reviewer/pending，人工项为 pending 或有理由的 not-applicable；只有实际执行且有证据才能 pass。输出最终 diff 范围、Karma 迁移映射、行为变化、blocker、验收包位置和下一步。不要自动创建 PR、写 Jira 评论/状态或宣布 ticket 已完成。
 
